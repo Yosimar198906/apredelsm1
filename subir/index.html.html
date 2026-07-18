@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traductor LSM · Alfabeto Dactilológico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Caveat:wght@600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #fbe3ba;
+    --bg-panel: #fffaf0;
+    --line: #17140f;
+    --cream: #17140f;
+    --muted: #6b5f4f;
+    --rosa: #f2529c;
+    --rosa-deep: #d63c86;
+    --turquesa: #33aeea;
+    --turquesa-deep: #1c8dc4;
+    --amarillo: #ffc93c;
+    --font-display: 'Archivo Black', Impact, sans-serif;
+    --font-script: 'Caveat', cursive;
+    --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background: var(--bg);
+    color:var(--cream);
+    font-family:var(--font-body);
+    min-height:100vh;
+  }
+  header{
+    padding:32px 32px 20px;
+    border-bottom:3px solid var(--line);
+    position:relative;
+  }
+  .eyebrow{
+    font-family:var(--font-script);
+    font-size:1.3rem;
+    color:var(--turquesa-deep);
+    font-weight:700;
+    margin-bottom:2px;
+    transform:rotate(-1.5deg);
+    display:inline-block;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-weight:400;
+    font-size:clamp(1.8rem, 4.4vw, 2.9rem);
+    margin:2px 0 0;
+    letter-spacing:0.01em;
+    line-height:1.05;
+    transform:rotate(-0.6deg);
+  }
+  h1 span{
+    color:var(--rosa);
+    -webkit-text-stroke: 1.5px var(--line);
+  }
+  .sub{ color:var(--muted); margin-top:10px; font-size:1rem; max-width:640px; line-height:1.5; font-weight:600;}
+
+  main{
+    display:grid;
+    grid-template-columns: minmax(320px, 520px) 1fr;
+    gap:24px;
+    padding:24px 32px 40px;
+  }
+  @media (max-width: 880px){
+    main{ grid-template-columns: 1fr; }
+  }
+
+  .video-wrap{
+    position:relative;
+    border-radius:22px;
+    overflow:hidden;
+    border:3px solid var(--line);
+    background:#000;
+    aspect-ratio: 4/3;
+    box-shadow: 7px 7px 0 rgba(23,20,15,0.9);
+  }
+  video, canvas.overlay{
+    position:absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+    transform: scaleX(-1);
+    object-fit:cover;
+  }
+  #error-banner{
+    position:absolute; top:0; left:0; right:0;
+    background:var(--rosa); color:#fff; padding:10px 16px;
+    border-bottom:3px solid var(--line);
+    font-size:0.85rem; font-weight:700; display:none; z-index:5;
+  }
+  .cam-status{
+    position:absolute; bottom:10px; left:12px;
+    font-size:0.78rem; font-weight:700; color:var(--cream);
+    background:#fff; border:2px solid var(--line);
+    padding:4px 10px; border-radius:999px;
+    z-index:4; letter-spacing:0.02em;
+  }
+
+  .panel{
+    background:var(--bg-panel);
+    border:3px solid var(--line);
+    border-radius:22px;
+    padding:22px;
+    display:flex;
+    flex-direction:column;
+    gap:20px;
+    box-shadow: 7px 7px 0 rgba(23,20,15,0.9);
+  }
+
+  .mode-toggle{
+    display:flex;
+    gap:4px;
+    background:#fff;
+    padding:4px;
+    border-radius:999px;
+    border:3px solid var(--line);
+    width:fit-content;
+  }
+  .mode-toggle button{
+    border:none; background:transparent; color:var(--muted);
+    padding:8px 18px; border-radius:999px; font-family:var(--font-body);
+    font-weight:800; font-size:0.85rem; cursor:pointer; transition:all .15s ease;
+  }
+  .mode-toggle button.active{
+    background:var(--turquesa); color:#fff;
+    box-shadow: inset 0 0 0 2px var(--line);
+  }
+
+  .letter-stage{
+    display:flex; align-items:center; gap:20px;
+  }
+  .letter-card{
+    width:120px; height:140px;
+    border-radius:20px;
+    background:
+      radial-gradient(circle, var(--line) 1.4px, transparent 1.4px) 0 0/14px 14px,
+      var(--turquesa);
+    border:3px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display);
+    font-size:4rem;
+    color:#fff;
+    -webkit-text-stroke: 1px var(--line);
+    position:relative;
+    transition: background .15s ease, transform .12s ease;
+    flex-shrink:0;
+  }
+  .letter-card.locked{
+    background:
+      radial-gradient(circle, var(--line) 1.4px, transparent 1.4px) 0 0/14px 14px,
+      var(--rosa);
+    transform: scale(1.04) rotate(-2deg);
+  }
+  .letter-card .placeholder{ color:var(--line); -webkit-text-stroke:0; font-size:2.4rem; }
+  .confidence-ring{
+    position:absolute; inset:-2px;
+    border-radius:20px;
+    pointer-events:none;
+  }
+
+  .hold-meta{ display:flex; flex-direction:column; gap:6px; flex:1; min-width:0;}
+  .hold-label{ font-size:0.85rem; color:var(--muted); font-weight:700; }
+  .hold-bar-track{
+    height:10px; background:#fff; border-radius:999px; overflow:hidden; border:2px solid var(--line);
+  }
+  .hold-bar-fill{
+    height:100%; width:0%; background:var(--rosa); transition:width .05s linear;
+  }
+  .gesture-name{ font-size:1.1rem; font-weight:800; }
+
+  .buffer-box{
+    background:#fff;
+    border:3px solid var(--line);
+    border-radius:14px;
+    padding:16px 18px;
+    min-height:64px;
+    font-family:var(--font-display);
+    font-size:1.4rem;
+    letter-spacing:0.04em;
+    word-break:break-word;
+    line-height:1.4;
+    color:var(--line);
+  }
+  .buffer-box .cursor{ color:var(--turquesa); }
+  .buffer-box:empty::before{ content:'…'; color:#c9bfa8; }
+
+  .controls{ display:flex; flex-wrap:wrap; gap:8px; }
+  .controls button{
+    background:#fff;
+    border:2.5px solid var(--line);
+    color:var(--line);
+    padding:9px 14px;
+    border-radius:12px;
+    font-family:var(--font-body);
+    font-weight:800;
+    font-size:0.82rem;
+    cursor:pointer;
+    transition:transform .1s ease, background .15s ease;
+  }
+  .controls button:hover{ background:var(--amarillo); transform:translateY(-2px); }
+  .controls button.primary{ background:var(--rosa); color:#fff; border-color:var(--line); }
+  .controls button.primary:hover{ background:var(--rosa-deep); transform:translateY(-2px); }
+
+  .legend{
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .legend h3{
+    margin:0; font-family:var(--font-script); font-size:1.15rem; color:var(--turquesa-deep); font-weight:700;
+  }
+  .legend-grid{
+    display:flex; flex-wrap:wrap; gap:6px;
+  }
+  .chip{
+    border:2.5px solid var(--line);
+    border-radius:9px;
+    width:36px; height:36px;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-display);
+    font-size:0.95rem;
+    color:var(--muted);
+    background:#fff;
+  }
+  .chip.supported{
+    color:var(--line);
+    background:
+      radial-gradient(circle, var(--line) 1.1px, transparent 1.1px) 0 0/9px 9px,
+      var(--turquesa);
+  }
+  .note{
+    font-size:0.8rem; color:var(--muted); line-height:1.55; font-weight:600; border-top:2px dashed var(--line); padding-top:14px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Traductor de <span>Lengua de Señas Mexicana</span></h1>
+  <p class="sub">Muestra tu mano frente a la cámara y sostén una letra del alfabeto dactilológico (o un número) unos instantes para que se agregue al texto. Este traductor reconoce formas estáticas de la mano — las señas con movimiento (palabras completas, J, Ñ, Z…) aún no están soportadas.</p>
+</header>
+
+<main>
+  <div class="video-wrap">
+    <div id="error-banner">No se pudo acceder a la cámara. Da permiso y recarga la página.</div>
+    <video id="webcam" autoplay playsinline muted></video>
+    <canvas id="overlay" class="overlay"></canvas>
+    <div class="cam-status" id="camStatus">Esperando cámara…</div>
+  </div>
+
+  <div class="panel">
+    <div class="mode-toggle" id="modeToggle">
+      <button data-mode="alfabeto" class="active">Alfabeto</button>
+      <button data-mode="numeros">Números</button>
+    </div>
+
+    <div class="letter-stage">
+      <div class="letter-card" id="letterCard">
+        <span class="placeholder">✋</span>
+      </div>
+      <div class="hold-meta">
+        <div class="gesture-name" id="gestureName">Ninguna seña detectada</div>
+        <div class="hold-label" id="holdLabel">Sostén la forma para confirmar</div>
+        <div class="hold-bar-track"><div class="hold-bar-fill" id="holdFill"></div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="hold-label" style="margin-bottom:8px;">Texto construido</div>
+      <div class="buffer-box" id="bufferBox"></div>
+    </div>
+
+    <div class="controls">
+      <button id="btnSpace">␣ Espacio</button>
+      <button id="btnBack">⌫ Borrar</button>
+      <button id="btnClear">🗑 Limpiar</button>
+      <button id="btnSpeak" class="primary">🔊 Leer en voz alta</button>
+    </div>
+
+    <div class="legend">
+      <h3>Letras / números soportados</h3>
+      <div class="legend-grid" id="legendGrid"></div>
+      <div class="note">
+        El reconocimiento usa la geometría de 21 puntos de la mano (MediaPipe Hands) para inferir qué dedos están extendidos. Funciona mejor con buena luz, la mano de frente a la cámara y una sola mano a la vez. Letras que dependen de trazos en el aire (J, Ñ, Z, LL, RR, X) no son detectables con una postura fija y no están incluidas todavía.
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+
+<script>
+(function(){
+  const SUPPORTED = {
+    alfabeto: ['A','B','F','I','L','O','U','V','W','Y'],
+    numeros: ['0','1','2','3','4','5']
+  };
+
+  let mode = 'alfabeto';
+  const modeToggle = document.getElementById('modeToggle');
+  modeToggle.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      modeToggle.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.dataset.mode;
+      renderLegend();
+      resetHold();
+    });
+  });
+
+  function renderLegend(){
+    const grid = document.getElementById('legendGrid');
+    grid.innerHTML = '';
+    SUPPORTED[mode].forEach(sym=>{
+      const chip = document.createElement('div');
+      chip.className = 'chip supported';
+      chip.textContent = sym;
+      grid.appendChild(chip);
+    });
+  }
+  renderLegend();
+
+  // ---------- Buffer / text controls ----------
+  const bufferBox = document.getElementById('bufferBox');
+  let buffer = '';
+  function renderBuffer(){ bufferBox.textContent = buffer; }
+
+  document.getElementById('btnSpace').addEventListener('click', ()=>{ buffer += ' '; renderBuffer(); });
+  document.getElementById('btnBack').addEventListener('click', ()=>{ buffer = buffer.slice(0,-1); renderBuffer(); });
+  document.getElementById('btnClear').addEventListener('click', ()=>{ buffer = ''; renderBuffer(); });
+  document.getElementById('btnSpeak').addEventListener('click', ()=>{
+    if(!buffer.trim()) return;
+    const utter = new SpeechSynthesisUtterance(buffer);
+    utter.lang = 'es-MX';
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utter);
+  });
+
+  // ---------- Hold-to-confirm state ----------
+  const HOLD_MS = 650;
+  const RESET_GRACE_MS = 350; // brief flicker tolerance
+  let stableSymbol = null;
+  let stableSince = 0;
+  let lastCommitted = null;
+  let lastLoss = 0;
+
+  const letterCard = document.getElementById('letterCard');
+  const gestureName = document.getElementById('gestureName');
+  const holdFill = document.getElementById('holdFill');
+  const holdLabel = document.getElementById('holdLabel');
+
+  function resetHold(){
+    stableSymbol = null;
+    stableSince = 0;
+    lastCommitted = null;
+    holdFill.style.width = '0%';
+    letterCard.classList.remove('locked');
+    letterCard.innerHTML = '<span class="placeholder">✋</span>';
+    gestureName.textContent = 'Ninguna seña detectada';
+    holdLabel.textContent = 'Sostén la forma para confirmar';
+  }
+
+  function updateHold(symbol){
+    const now = performance.now();
+
+    if(symbol === null){
+      if(now - lastLoss > RESET_GRACE_MS){
+        stableSymbol = null;
+        stableSince = 0;
+        lastCommitted = null;
+        holdFill.style.width = '0%';
+        letterCard.classList.remove('locked');
+        letterCard.innerHTML = '<span class="placeholder">✋</span>';
+        gestureName.textContent = 'Ninguna seña detectada';
+        holdLabel.textContent = 'Sostén la forma para confirmar';
+      }
+      return;
+    }
+    lastLoss = now;
+
+    if(symbol !== stableSymbol){
+      stableSymbol = symbol;
+      stableSince = now;
+      lastCommitted = (symbol === lastCommitted) ? lastCommitted : null;
+    }
+
+    const elapsed = now - stableSince;
+    const pct = Math.min(100, (elapsed / HOLD_MS) * 100);
+    holdFill.style.width = pct + '%';
+    letterCard.innerHTML = escapeHtml(symbol);
+    gestureName.textContent = mode === 'alfabeto' ? `Letra "${symbol}"` : `Número "${symbol}"`;
+
+    if(elapsed >= HOLD_MS){
+      letterCard.classList.add('locked');
+      holdLabel.textContent = '¡Confirmado!';
+      if(lastCommitted !== symbol){
+        buffer += symbol;
+        renderBuffer();
+        lastCommitted = symbol;
+      }
+    } else {
+      letterCard.classList.remove('locked');
+      holdLabel.textContent = 'Sosteniendo…';
+    }
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  }
+
+  // ---------- Hand geometry classification ----------
+  function dist(a,b){
+    const dx=a.x-b.x, dy=a.y-b.y, dz=(a.z||0)-(b.z||0);
+    return Math.sqrt(dx*dx+dy*dy+dz*dz);
+  }
+
+  function analyze(lm){
+    const wrist = lm[0];
+    const midMcp = lm[9];
+    const handSize = dist(wrist, midMcp) || 0.001;
+
+    function fingerUp(tip, pip){
+      return (lm[pip].y - lm[tip].y) > 0.03 * (handSize/0.15);
+    }
+
+    const indexUp  = fingerUp(8,6);
+    const middleUp = fingerUp(12,10);
+    const ringUp   = fingerUp(16,14);
+    const pinkyUp  = fingerUp(20,18);
+
+    // thumb: "out" if tip is far from the index MCP relative to hand size
+    const thumbOut = dist(lm[4], lm[5]) > handSize * 0.6;
+    const thumbTouchIndex = dist(lm[4], lm[8]) < handSize * 0.35;
+
+    const indexMiddleSpread = dist(lm[8], lm[12]) / handSize;
+
+    return { indexUp, middleUp, ringUp, pinkyUp, thumbOut, thumbTouchIndex, indexMiddleSpread, handSize };
+  }
+
+  function classifyAlfabeto(a){
+    const {indexUp, middleUp, ringUp, pinkyUp, thumbOut, thumbTouchIndex, indexMiddleSpread} = a;
+
+    if(!indexUp && !middleUp && !ringUp && !pinkyUp && !thumbOut) return 'A';
+    if(indexUp && middleUp && ringUp && pinkyUp && !thumbOut) return 'B';
+    if(thumbTouchIndex && middleUp && ringUp && pinkyUp) return 'F';
+    if(!indexUp && !middleUp && !ringUp && pinkyUp && !thumbOut) return 'I';
+    if(indexUp && thumbOut && !middleUp && !ringUp && !pinkyUp) return 'L';
+    if(thumbTouchIndex && !middleUp && !ringUp && !pinkyUp) return 'O';
+    if(indexUp && middleUp && !ringUp && !pinkyUp && indexMiddleSpread < 0.32) return 'U';
+    if(indexUp && middleUp && !ringUp && !pinkyUp && indexMiddleSpread >= 0.32) return 'V';
+    if(indexUp && middleUp && ringUp && !pinkyUp) return 'W';
+    if(!indexUp && !middleUp && !ringUp && pinkyUp && thumbOut) return 'Y';
+    return null;
+  }
+
+  function classifyNumeroClean(a){
+    const {indexUp, middleUp, ringUp, pinkyUp, thumbOut} = a;
+    const count = [indexUp, middleUp, ringUp, pinkyUp].filter(Boolean).length;
+    if(count === 4 && thumbOut) return '5';
+    if(count === 4) return '4';
+    if(count === 3 && indexUp && middleUp && ringUp) return '3';
+    if(count === 2 && indexUp && middleUp) return '2';
+    if(count === 1 && indexUp) return '1';
+    if(count === 0 && !thumbOut) return '0';
+    return null;
+  }
+
+  // ---------- MediaPipe wiring ----------
+  const videoEl = document.getElementById('webcam');
+  const overlay = document.getElementById('overlay');
+  const octx = overlay.getContext('2d');
+  const camStatus = document.getElementById('camStatus');
+
+  function resizeOverlay(){
+    overlay.width = overlay.clientWidth;
+    overlay.height = overlay.clientHeight;
+  }
+  window.addEventListener('resize', resizeOverlay);
+
+  const HAND_CONNECTIONS = [
+    [0,1],[1,2],[2,3],[3,4],
+    [0,5],[5,6],[6,7],[7,8],
+    [5,9],[9,10],[10,11],[11,12],
+    [9,13],[13,14],[14,15],[15,16],
+    [13,17],[17,18],[18,19],[19,20],
+    [0,17]
+  ];
+
+  // --- Smoothing: exponential moving average over landmarks so the
+  // overlay glides with the hand instead of jittering frame to frame,
+  // and a lerped bounding box that trails/follows the hand position. ---
+  let smoothedLm = null;      // array of 21 {x,y,z}
+  const LM_SMOOTH = 0.45;     // 0 = frozen, 1 = no smoothing (instant)
+
+  let box = null;             // {x1,y1,x2,y2} in normalized 0..1 coords, lerped
+  const BOX_FOLLOW = 0.25;    // how eagerly the box chases the raw hand bounds
+  const BOX_PADDING = 0.06;   // extra margin around the hand, as a fraction of hand size
+
+  let framesSinceSeen = 0;
+  const LOST_AFTER_FRAMES = 6; // small tolerance so a dropped frame doesn't reset tracking
+
+  function smoothLandmarks(raw){
+    if(!smoothedLm){
+      smoothedLm = raw.map(p => ({x:p.x, y:p.y, z:p.z||0}));
+      return smoothedLm;
+    }
+    for(let i=0;i<raw.length;i++){
+      smoothedLm[i].x += (raw[i].x - smoothedLm[i].x) * LM_SMOOTH;
+      smoothedLm[i].y += (raw[i].y - smoothedLm[i].y) * LM_SMOOTH;
+      smoothedLm[i].z += ((raw[i].z||0) - smoothedLm[i].z) * LM_SMOOTH;
+    }
+    return smoothedLm;
+  }
+
+  function updateFollowBox(lm){
+    let minX=1, minY=1, maxX=0, maxY=0;
+    lm.forEach(p=>{
+      if(p.x<minX) minX=p.x;
+      if(p.x>maxX) maxX=p.x;
+      if(p.y<minY) minY=p.y;
+      if(p.y>maxY) maxY=p.y;
+    });
+    const w = maxX-minX, h = maxY-minY;
+    const target = {
+      x1: minX - w*BOX_PADDING,
+      y1: minY - h*BOX_PADDING,
+      x2: maxX + w*BOX_PADDING,
+      y2: maxY + h*BOX_PADDING
+    };
+    if(!box){ box = target; return box; }
+    box.x1 += (target.x1 - box.x1) * BOX_FOLLOW;
+    box.y1 += (target.y1 - box.y1) * BOX_FOLLOW;
+    box.x2 += (target.x2 - box.x2) * BOX_FOLLOW;
+    box.y2 += (target.y2 - box.y2) * BOX_FOLLOW;
+    return box;
+  }
+
+  function drawFollowBox(locked){
+    const x = box.x1*overlay.width, y = box.y1*overlay.height;
+    const w = (box.x2-box.x1)*overlay.width, h = (box.y2-box.y1)*overlay.height;
+    const r = 14;
+    octx.strokeStyle = locked ? 'rgba(242,82,156,0.95)' : 'rgba(23,20,15,0.85)';
+    octx.lineWidth = locked ? 3 : 2;
+    if(!locked) octx.setLineDash([6,5]); else octx.setLineDash([]);
+    octx.beginPath();
+    octx.roundRect ? octx.roundRect(x,y,w,h,r) : octx.rect(x,y,w,h);
+    octx.stroke();
+    octx.setLineDash([]);
+  }
+
+  function drawSkeleton(lm){
+    octx.strokeStyle = 'rgba(51,174,234,0.95)';
+    octx.lineWidth = 2.5;
+    HAND_CONNECTIONS.forEach(([i,j])=>{
+      octx.beginPath();
+      octx.moveTo(lm[i].x*overlay.width, lm[i].y*overlay.height);
+      octx.lineTo(lm[j].x*overlay.width, lm[j].y*overlay.height);
+      octx.stroke();
+    });
+    octx.fillStyle = 'rgba(242,82,156,0.95)';
+    lm.forEach(p=>{
+      octx.beginPath();
+      octx.arc(p.x*overlay.width, p.y*overlay.height, 3, 0, Math.PI*2);
+      octx.fill();
+    });
+  }
+
+  function onResults(results){
+    resizeOverlay();
+    const hands = results.multiHandLandmarks || [];
+
+    if(hands.length === 0){
+      framesSinceSeen++;
+      if(framesSinceSeen > LOST_AFTER_FRAMES){
+        octx.clearRect(0,0,overlay.width, overlay.height);
+        smoothedLm = null;
+        box = null;
+        camStatus.textContent = 'Sin mano detectada';
+        updateHold(null);
+      }
+      return;
+    }
+    framesSinceSeen = 0;
+
+    const lm = smoothLandmarks(hands[0]);
+    const a = analyze(lm);
+    const symbol = mode === 'alfabeto' ? classifyAlfabeto(a) : classifyNumeroClean(a);
+
+    octx.clearRect(0,0,overlay.width, overlay.height);
+    updateFollowBox(lm);
+    drawFollowBox(!!symbol);
+    drawSkeleton(lm);
+
+    camStatus.textContent = symbol ? `Detectando forma: ${symbol}` : 'Mano detectada — forma no reconocida';
+    updateHold(symbol);
+  }
+
+  const hands = new Hands({
+    locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`
+  });
+  hands.setOptions({
+    maxNumHands: 1,
+    modelComplexity: 1,
+    minDetectionConfidence: 0.65,
+    minTrackingConfidence: 0.65,
+    selfieMode: true
+  });
+  hands.onResults(onResults);
+
+  function showCameraError(err){
+    console.error('Camera error:', err);
+    document.getElementById('error-banner').style.display = 'block';
+    camStatus.textContent = 'Cámara no disponible';
+  }
+
+  try{
+    const mpCamera = new Camera(videoEl, {
+      onFrame: async () => { await hands.send({image: videoEl}); },
+      width: 640,
+      height: 480
+    });
+    mpCamera.start().catch(showCameraError);
+  } catch(err){
+    showCameraError(err);
+  }
+
+  renderBuffer();
+})();
+</script>
+</body>
+</html>
